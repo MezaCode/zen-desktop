@@ -1,0 +1,28 @@
+--- a/chrome/browser/content/browser/urlbar/UrlbarInputBase.mjs
++++ b/chrome/browser/content/browser/urlbar/UrlbarInputBase.mjs
+@@ -1215,11 +1215,24 @@
+     const previousSelectionStart = this.selectionStart + offset;
+     const previousSelectionEnd = this.selectionEnd + offset;
+ 
++    // When a new tab loads its page while the address bar is focused, select the
++    // whole address so it can be typed over. Also applies to redirects that
++    // arrive while everything is still selected. A caret placed by hand, typed
++    // text and tab switches are left alone.
++    const shouldSelectAll =
++      !dueToTabSwitch &&
++      !!value &&
++      this.userTypedValue === null &&
++      (!previousUntrimmedValue ||
++        (this.selectionStart === 0 && this.selectionEnd === this.value.length));
++
+     this.setValue(value, { allowTrim: true, valueIsTyped: !valid });
+     this.toggleAttribute("usertyping", !valid && value);
+ 
+     if (this.focused && value != previousUntrimmedValue) {
+-      if (
++      if (shouldSelectAll) {
++        this.select();
++      } else if (
+         previousSelectionStart != previousSelectionEnd &&
+         value.substring(previousSelectionStart, previousSelectionEnd) ===
+           previousUntrimmedValue.substring(

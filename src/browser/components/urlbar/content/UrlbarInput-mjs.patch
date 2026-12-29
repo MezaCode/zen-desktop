@@ -1,5 +1,5 @@
 diff --git a/browser/components/urlbar/content/UrlbarInput.mjs b/browser/components/urlbar/content/UrlbarInput.mjs
-index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c396406a247e9 100644
+index e7e9495e56076cd112beafb8297dece4ae4cea58..2d92e6ba454ac41553ff9553451a6d76ae43000f 100644
 --- a/browser/components/urlbar/content/UrlbarInput.mjs
 +++ b/browser/components/urlbar/content/UrlbarInput.mjs
 @@ -101,6 +101,13 @@ const lazy = XPCOMUtils.declareLazy({
@@ -44,7 +44,33 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      if (!this.#isAddressbar) {
        throw new Error(
          "Cannot set URI for UrlbarInput that is not an address bar"
-@@ -1137,7 +1157,16 @@ ${
+@@ -946,11 +966,24 @@ ${
+     const previousSelectionStart = this.selectionStart + offset;
+     const previousSelectionEnd = this.selectionEnd + offset;
+ 
++    // When a new tab loads its page while the address bar is focused, select the
++    // whole address so it can be typed over. Also applies to redirects that
++    // arrive while everything is still selected. A caret placed by hand, typed
++    // text and tab switches are left alone.
++    const shouldSelectAll =
++      !dueToTabSwitch &&
++      !!value &&
++      this.userTypedValue === null &&
++      (!previousUntrimmedValue ||
++        (this.selectionStart === 0 && this.selectionEnd === this.value.length));
++
+     this.setValue(value, { allowTrim: true, valueIsTyped: !valid });
+     this.toggleAttribute("usertyping", !valid && value);
+ 
+     if (this.focused && value != previousUntrimmedValue) {
+-      if (
++      if (shouldSelectAll) {
++        this.select();
++      } else if (
+         previousSelectionStart != previousSelectionEnd &&
+         value.substring(previousSelectionStart, previousSelectionEnd) ===
+           previousUntrimmedValue.substring(
+@@ -1137,7 +1170,16 @@ ${
        this.searchModeSwitcher?.updateSearchIcon();
      }
  
@@ -61,7 +87,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
    }
  
    /**
-@@ -1626,7 +1655,11 @@ ${
+@@ -1626,7 +1668,11 @@ ${
      openParams.avoidBrowserFocus = keepViewOpen;
  
      if (!this.#providesSearchMode(result) && !keepViewOpen) {
@@ -74,7 +100,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      }
  
      if (isCanonized) {
-@@ -2974,6 +3007,42 @@ ${
+@@ -2974,6 +3020,42 @@ ${
      await this.#updateLayoutBreakoutDimensions();
    }
  
@@ -117,7 +143,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
    startLayoutExtend() {
      if (!this.#allowBreakout || this.hasAttribute("breakout-extend")) {
        // Do not expand if the Urlbar does not support being expanded or it is
-@@ -2988,6 +3057,13 @@ ${
+@@ -2988,6 +3070,13 @@ ${
      this.toggleAttribute("breakout-extend", true);
      this.#updateTextboxPosition();
  
@@ -131,7 +157,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      // Enable the animation only after the first extend call to ensure it
      // doesn't run when opening a new window.
      if (!this.hasAttribute("breakout-extend-animate")) {
-@@ -3011,6 +3087,29 @@ ${
+@@ -3011,6 +3100,29 @@ ${
        return;
      }
  
@@ -161,7 +187,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      this.toggleAttribute("breakout-extend", false);
      this.#updateTextboxPosition();
    }
-@@ -3049,7 +3148,7 @@ ${
+@@ -3049,7 +3161,7 @@ ${
      forceUnifiedSearchButtonAvailable = false
    ) {
      let prevState = this.getAttribute("pageproxystate");
@@ -170,7 +196,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      this.setAttribute("pageproxystate", state);
      this._inputContainer.setAttribute("pageproxystate", state);
      this._identityBox?.setAttribute("pageproxystate", state);
-@@ -3332,10 +3431,12 @@ ${
+@@ -3332,10 +3444,12 @@ ${
      }
  
      this.style.top = px(
@@ -183,7 +209,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      );
    }
  
-@@ -3394,9 +3495,10 @@ ${
+@@ -3394,9 +3508,10 @@ ${
            return;
          }
  
@@ -195,7 +221,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
          );
          this.style.setProperty(
            "--urlbar-height",
-@@ -3902,6 +4004,7 @@ ${
+@@ -3902,6 +4017,7 @@ ${
    }
  
    _toggleActionOverride(event) {
@@ -203,7 +229,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      if (
        event.keyCode == KeyEvent.DOM_VK_SHIFT ||
        event.keyCode == KeyEvent.DOM_VK_ALT ||
-@@ -4014,8 +4117,8 @@ ${
+@@ -4014,8 +4130,8 @@ ${
      if (!this.#isAddressbar) {
        return val;
      }
@@ -214,7 +240,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
        : val;
      // Only trim value if the directionality doesn't change to RTL and we're not
      // showing a strikeout https protocol.
-@@ -4317,6 +4420,7 @@ ${
+@@ -4317,6 +4433,7 @@ ${
      browser = this.window.gBrowser.selectedBrowser,
      keepViewOpen = false
    ) {
@@ -222,7 +248,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      if (this.#isAddressbar) {
        this.#prepareAddressbarLoad(
          url,
-@@ -4430,6 +4534,10 @@ ${
+@@ -4430,6 +4547,10 @@ ${
        }
        reuseEmpty = true;
      }
@@ -233,7 +259,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      if (
        where == "tab" &&
        reuseEmpty &&
-@@ -4437,6 +4545,9 @@ ${
+@@ -4437,6 +4558,9 @@ ${
      ) {
        where = "current";
      }
@@ -243,7 +269,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      return where;
    }
  
-@@ -4691,6 +4802,7 @@ ${
+@@ -4691,6 +4815,7 @@ ${
        this.setResultForCurrentValue(null);
        this.handleCommand();
        this.controller.clearLastQueryContextCache();
@@ -251,7 +277,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
  
        this._suppressStartQuery = false;
      });
-@@ -4698,7 +4810,6 @@ ${
+@@ -4698,7 +4823,6 @@ ${
      contextMenu.addEventListener("popupshowing", () => {
        // Close the results pane when the input field contextual menu is open,
        // because paste and go doesn't want a result selection.
@@ -259,7 +285,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
  
        let controller =
          this.document.commandDispatcher.getControllerForCommand("cmd_paste");
-@@ -4979,7 +5090,11 @@ ${
+@@ -4979,7 +5103,11 @@ ${
      if (!engineName && !source && !this.hasAttribute("searchmode")) {
        return;
      }
@@ -272,7 +298,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      if (this._searchModeIndicatorTitle) {
        this._searchModeIndicatorTitle.textContent = "";
        this._searchModeIndicatorTitle.removeAttribute("data-l10n-id");
-@@ -5297,6 +5412,7 @@ ${
+@@ -5297,6 +5425,7 @@ ${
  
      this.document.l10n.setAttributes(
        this.inputField,
@@ -280,7 +306,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
        l10nId,
        l10nId == "urlbar-placeholder-with-name"
          ? { name: engineName }
-@@ -5347,6 +5463,12 @@ ${
+@@ -5347,6 +5476,12 @@ ${
      }
  
      lazy.logger.debug("Blur Event");
@@ -293,7 +319,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      // We cannot count every blur events after a missed engagement as abandoment
      // because the user may have clicked on some view element that executes
      // a command causing a focus change. For example opening preferences from
-@@ -5424,6 +5546,11 @@ ${
+@@ -5424,6 +5559,11 @@ ${
    }
  
    _on_click(event) {
@@ -305,7 +331,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
      switch (event.target) {
        case this.inputField:
        case this._inputContainer:
-@@ -5513,10 +5640,11 @@ ${
+@@ -5513,10 +5653,11 @@ ${
        }
        if (untrim) {
          this.setValue(this._untrimmedValue);
@@ -318,7 +344,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
        this.view.autoOpen({ event });
      } else {
        if (this._untrimOnFocusAfterKeydown) {
-@@ -5556,9 +5684,16 @@ ${
+@@ -5556,9 +5697,16 @@ ${
    }
  
    _on_mousedown(event) {
@@ -336,7 +362,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
          if (
            event.composedTarget != this.inputField &&
            event.composedTarget != this._inputContainer
-@@ -5568,6 +5703,10 @@ ${
+@@ -5568,6 +5716,10 @@ ${
  
          this.focusedViaMousedown = !this.focused;
          this.#preventClickSelectsAll = this.focused;
@@ -347,7 +373,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
  
          // Keep the focus status, since the attribute may be changed
          // upon calling this.focus().
-@@ -5605,7 +5744,7 @@ ${
+@@ -5605,7 +5757,7 @@ ${
          // view open on tab switch, and the TabSelect event arrived earlier.
          // Also ignore mousedown on the urlbarView context menu: opening/closing the
          // view is already handled by the result opening flow.
@@ -356,7 +382,7 @@ index e7e9495e56076cd112beafb8297dece4ae4cea58..95e4333866a5f0d41fbdbe23910c3964
            break;
          }
  
-@@ -5894,7 +6033,7 @@ ${
+@@ -5894,7 +6046,7 @@ ${
      // When we are in actions search mode we can show more results so
      // increase the limit.
      let maxResults =
